@@ -29,7 +29,7 @@ if not exist %%d:\Snap\ md %%d:\Snap\ >nul 2>&1
 :: 就用同目录下的 7za.exe 把它解压到 `%%d:\Snap` 里（不覆盖已有文件），
 :: 然后把解压出来的文件夹设为隐藏+系统属性，全程静默不显示任何信息。
 if exist "%~dp0Snap.7z" (
-    "%~dp07za.exe" x "%~dp0Snap.7z" -aos -o"%%d:\Snap" -y >nul
+    "%~dp07za\7za.exe" x "%~dp0Snap.7z" -aos -o"%%d:\Snap" -y >nul
     attrib +h +s /D "%%d:\Snap\" >nul 2>&1
 )
 
