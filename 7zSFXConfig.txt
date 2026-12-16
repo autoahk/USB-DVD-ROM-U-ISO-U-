@@ -1,0 +1,10 @@
+﻿;!@Install@!UTF-8!
+Title="我的应用程序"
+		;ExecuteFile="C:\\APP\\Motrix\\Motrix.exe"
+		;ExecuteFile="C:\\APP\\Motrix\\"
+		ExecuteFile="C:\\APP\\Motrix\\Motrix.exe"
+ExecuteParameters=""
+GUIMode="2"
+OverwriteMode="1+8"
+InstallPath="C:\\APP"
+		;!@InstallEnd@!
