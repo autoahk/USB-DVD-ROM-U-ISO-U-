@@ -1,0 +1,165 @@
+AHK四种定位方案清晰区分Control原生-UIA-AutomationId-FindText-ImageSearch-浏览器网页元素控件控制.txt
+
+元宝
+https://yuanbao.tencent.com/chat/
+
+豆包
+https://www.doubao.com/chat/
+
+千问
+https://www.qianwenai.com/
+
+
+# AHK 三种定位方案清晰区分：UIA (AutomationId) / Control 原生 / ImageSearch
+
+先一句话总结优先级：
+**优先 UIA AutomationId → 其次原生 Control（ClassNN/ahk\_id）→ 最后迫不得已才用 ImageSearch**
+
+## 一、原生 Control 系列（ControlClick / ControlSetText / ControlGet）
+
+### ✅ 适用场景
+
+底层是 **Win32 窗口控件（标准 Windows 控件）**：按钮、输入框、复选框、ListBox、ListView 等传统控件。
+定位依据：`ClassNN`、`ahk_id(HWND)`、窗口标题。
+
+```
+ControlClick, Button1, ahk_exe notepad.exe
+ControlSetText, Edit1, 文本, ahk_exe notepad.exe
+```
+
+### 优点
+
+1. **不需要任何第三方库**，AHK v1/v2 原生支持
+2. 速度极快，资源占用低
+3. 后台操作！**不需要窗口可见、不需要置顶，最小化大多依然生效**
+
+### ❌ 缺点 & 不适用场景
+
+1. **现代软件（WPF、UWP、Qt、Electron）基本失效**
+这些软件控件不再是传统 Win32 控件，整个窗口往往只有**一个主 Edit / 一个 Hwnd**，所有按钮共享同一个 HWND，没有独立 ClassNN。
+> 
+> 例子：新版微信、QQ、微软商店、设置、VS、Notepad++、计算器 (UWP)、Edge/Chrome 网页界面
+2. 无法区分同一控件内多个子元素
+
+### 典型适合用 Control 的程序
+
+记事本、旧版资源管理器、老式 MFC 程序、简单弹窗、Office 部分传统窗口
+
+---
+
+## 二、UIAutomation（UIA + AutomationId）
+
+### ✅ 适用场景
+
+**现代界面程序：WPF / UWP / WinUI / Qt / 部分 Electron**
+控件拥有 UIA 属性：`AutomationId、Name、ControlType`
+
+> 
+> AutomationId 是 UIA 里最优选择：文字语言切换、界面改版，ID 经常保持不变！
+
+### 优点
+
+1. 能识别**没有独立 HWND 的虚拟控件**（原生 Control 完全抓不到）
+2. AutomationId 稳定性 > 控件显示文字 (Name)
+3. 不受界面文字汉化 / 语言包影响
+
+### ❌ 缺点
+
+1. 需要第三方库（Descolada UIA-v2 / UIA\_Interface）
+2. **绝大多数情况要求窗口至少部分可见**，窗口最小化后很多程序 UIA 操作失效（不能纯后台）
+3. 部分软件厂商**禁用 UIA 接口**（部分游戏、加固客户端），拿不到任何 UIA 属性
+4. Chromium 浏览器（Chrome/Edge 网页）**网页 DOM 元素没有 AutomationId**，只能靠 Name / 正则
+
+### 典型适合 UIA AutomationId
+
+Windows 计算器、系统设置、WPF 开发工具、新版 Outlook、Qt 桌面客户端
+
+### ⚠️ 重要提醒
+
+如果控件**没有暴露 AutomationId**（Inspect 查看为空），就不能用，只能退而求其次用 Name、ClassName 等 UIA 属性。
+
+---
+
+## 三、ImageSearch / PixelSearch（图像 / 像素查找）
+
+### ✅ 适用场景（**最后备选方案**）
+
+满足下面任意一条才考虑图像识别：
+
+1. 程序**既没有 Win32 控件，也不支持 UIA**（很多游戏、加密客户端、老旧全屏软件、部分模拟器）
+2. 界面是绘制画面，自定义渲染，没有标准控件树
+3. 目标只是一张图标、固定色块，没有任何可抓取控件属性
+
+### 优点
+
+万能，不依赖程序提供任何自动化接口
+
+### ❌ 巨大短板
+
+1. **极度依赖窗口可见，不能最小化后台运行**
+2. 分辨率、缩放、主题、抗锯齿、窗口位置变化极易失效
+3. 速度最慢，占用 CPU 高
+4. 系统 DPI 缩放（125%/150%）经常导致图片匹配失败
+5. 界面轻微改版，图片就得重新截取
+
+### 典型场景
+
+网游、模拟器画面、部分私有闭源工业软件、视频播放器自定义 UI
+
+---
+
+# 📊 对比速查表
+
+表格
+
+| 方案 | 依赖库 | 是否支持后台最小化 | 稳定性 | 优先度 |
+| --- | --- | --- | --- | --- |
+| Control 原生 (ClassNN/ahk\_id) | 无 | ✅ 大多支持后台 | 高（传统程序） | 1（传统 Win32 软件） |
+| UIA + AutomationId | 需要 UIA 库 | ❌ 多数程序最小化失效 | **最高** | 1（现代 WPF/UWP/Qt） |
+| UIA Name / 其他属性 | 需要 UIA 库 | ❌ 多数失效 | 中等（文字会变） | 2（没有 AutomationId 时） |
+| ImageSearch | 无 | ❌ 基本不能后台 | 最低 | 兜底，尽量避免 |
+
+# 🎯 决策流程（照着判断即可）
+
+1. 先用 **Window Spy（AHK 自带）** 查看目标控件：
+   - 能抓到独立 `ClassNN` → **先用 Control 系列命令**
+2. Window Spy 看不到独立控件，整个窗口只有一个控件：
+→ 打开 `Inspect.exe` 检测 UIA
+   - Inspect 能看到控件树，并且存在 **AutomationId**
+   → **UIA + AutomationId（首选）**
+   - Inspect 能看到控件树，但 AutomationId 为空
+   → UIA 使用 Name/ControlType 等条件
+   - Inspect 一片空白，抓取不到任何子控件
+   → **只能 ImageSearch / PixelSearch**
+
+# 常见踩坑实例
+
+1. **Windows 11 计算器**
+Window Spy 只有一个窗口，无子 ClassNN；Inspect 存在 AutomationId → 使用 UIA
+2. **记事本 notepad.exe**
+Window Spy 能抓到 Edit1、Button → 直接 Control
+3. **Chrome 网页内部按钮**
+没有独立 HWND；Inspect 看不到网页 DOM 的 AutomationId → UIA 靠 Name / 正则，或者浏览器自动化 (Selenium)
+4. **网络游戏**
+Inspect 无法读取控件树 → ImageSearch
+
+# 补充实用建议
+
+1. 不要迷信 AutomationId：部分软件升级会重置 AutomationId，遇到这种情况改用 UIA 组合条件（ControlType+Name）
+2. 如果需求是**后台静默运行、窗口可以最小化**：优先尝试原生 Control；UIA 和图像搜索基本做不到后台
+3. Electron 软件区分：Electron**窗口外壳有 HWND，但网页内容层大多没有 AutomationId**，不要强行找 AutomationId
+
+如果你告诉我目标软件名称，我可以直接帮你判断该用哪一套方案，并给出示例代码。
+
+
+
+浏览器网页 元素控件控制
+
+
+网页结构固定、要读 DOM / 执行 JS / 取接口数据 → Chrome.ahk（DevTools 协议）​ 最稳，首选
+
+不能开调试端口、只能像真人一样摸界面 → UIA-v2 + UIA_Browser（或旧路线 Acc/MSAA）
+
+纯老 IE 页面或自己嵌 WebView2 → IE COM / WebView2 COM
+
+以上都不行再考虑 ControlSend+坐标+图片识别，那是下策
