@@ -1,8 +1,8 @@
 
 rem 文件完整性检查 验证文件校验和值列表 EFCM.exe EF CheckSum Manager
 
-cd /d %~dp013a-C-APP\EFCM
+cd /d %~dp0..\..
 
-start /d %~dp013a-C-APP\EFCM %~dp013a-C-APP\EFCM\EFCM.bat
+start /d %~dp0..\.. %~dp0EFCM.exe %~dp0..\..\EFCM.sha
 
 exit
